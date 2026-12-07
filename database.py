@@ -1,68 +1,41 @@
 
-import sqlite3
-
-DB_NAME = "smarthire.db"
-
-
-def get_connection():
-    return sqlite3.connect(DB_NAME)
+import streamlit as st
+from datetime import datetime, timezone
 
 
+# Initialize Session History
 def initialize_database():
 
-    conn = get_connection()
+    if "analysis_history" not in st.session_state:
 
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS history (
-
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-
-            filename TEXT,
-
-            score REAL,
-
-            matched_skills TEXT,
-
-            missing_skills TEXT,
-
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    conn.commit()
-    conn.close()
+        st.session_state["analysis_history"] = []
 
 
+# Save Analysis
 def save_analysis(filename, score, matched, missing):
 
-    conn = get_connection()
+    initialize_database()
 
-    conn.execute("""
-        INSERT INTO history
-        (filename, score, matched_skills, missing_skills)
-        VALUES (?, ?, ?, ?)
-    """, (
+    record = (
+        len(st.session_state["analysis_history"]) + 1,
         filename,
         score,
         ", ".join(matched),
-        ", ".join(missing)
-    ))
+        ", ".join(missing),
+        datetime.now(timezone.utc).strftime(
+            "%Y-%m-%d %H:%M:%S UTC"
+        )
+    )
 
-    conn.commit()
-    conn.close()
+    st.session_state["analysis_history"].insert(
+        0,
+        record
+    )
 
 
+# Retrieve User History
 def get_history():
 
-    conn = get_connection()
+    initialize_database()
 
-    cursor = conn.execute("""
-        SELECT * FROM history
-        ORDER BY id DESC
-    """)
-
-    records = cursor.fetchall()
-
-    conn.close()
-
-    return records
+    return st.session_state["analysis_history"]
